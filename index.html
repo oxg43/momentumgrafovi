@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grêmio Novorizontino vs Santos | Uživo</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background-color: #0d1117;
+            color: #e0e0e0;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            min-height: 100vh;
+        }
+
+        /* HEADER */
+        .header {
+            background: linear-gradient(135deg, #161b22, #0f3460);
+            padding: 18px 20px;
+            text-align: center;
+            border-bottom: 3px solid #e94560;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .live-badge {
+            display: inline-block;
+            background: #e94560;
+            color: white;
+            padding: 3px 14px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            animation: pulse 1.5s infinite;
+            margin-bottom: 6px;
+        }
+        @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+
+        .match-header {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .team {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.3rem;
+            font-weight: 700;
+        }
+        .team img { width: 36px; height: 36px; }
+        .score-box {
+            font-size: 2.2rem;
+            font-weight: 900;
+            color: #fff;
+            background: rgba(233,69,96,0.2);
+            padding: 4px 20px;
+            border-radius: 10px;
+            min-width: 100px;
+            text-align: center;
+        }
+        .match-time {
+            font-size: 0.85rem;
+            color: #8b949e;
+            margin-top: 4px;
+        }
+        .match-time span { color: #e94560; font-weight: 600; }
+
+        /* NAV TABS */
+        .nav-tabs {
+            display: flex;
+            justify-content: center;
+            gap: 4px;
+            background: #161b22;
+            padding: 8px 10px;
+            flex-wrap: wrap;
+            border-bottom: 1px solid #21262d;
+        }
+        .nav-tabs button {
+            background: #21262d;
+            color: #8b949e;
+            border: none;
+            padding: 8px 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+        .nav-tabs button:hover { background: #30363d; color: #fff; }
+        .nav-tabs button.active { background: #e94560; color: #fff; }
+
+        /* SECTIONS */
+        .section { display: none; max-width: 1200px; margin: 0 auto; padding: 16px; }
+        .section.active { display: block; }
+
+        /* CARDS */
+        .card {
+            background: #161b22;
+            border: 1px solid #21262d;
+            border-radius: 12px;
+            overflow: hidden;
+            margin-bottom: 16px;
+        }
+        .card-title {
+            background: #21262d;
+            padding: 12px 18px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .card-body { padding: 12px; }
+        .card-body iframe { border-radius: 8px; }
+
+        /* LIVE STATS TABLE */
+        .stats-grid { display: grid; grid-template-columns: 1fr; gap: 0; }
+        .stat-group-title {
+            padding: 10px 16px;
+            background: #21262d;
+            font-weight: 600;
+            font-size: 0.85rem;
+            color: #e94560;
+            border-bottom: 1px solid #30363d;
+        }
+        .stat-row {
+            display: grid;
+            grid-template-columns: 80px 1fr 140px 1fr 80px;
+            align-items: center;
+            padding: 10px 16px;
+            border-bottom: 1px solid #21262d;
+            gap: 10px;
+        }
+        .stat-row:last-child { border-bottom: none; }
+        .stat-name { grid-column: 3; text-align: center; font-size: 0.8rem; color: #8b949e; font-weight: 500; }
+        .stat-val-home { grid-column: 1; text-align: center; font-size: 1rem; font-weight: 700; color: #58a6ff; }
+        .stat-val-away { grid-column: 5; text-align: center; font-size: 1rem; font-weight: 700; color: #f0883e; }
+        .stat-bar-home { grid-column: 2; height: 6px; background: #21262d; border-radius: 3px; overflow: hidden; direction: rtl; }
+        .stat-bar-away { grid-column: 4; height: 6px; background: #21262d; border-radius: 3px; overflow: hidden; }
+        .stat-bar-home .fill { height: 100%; background: #58a6ff; border-radius: 3px; transition: width 0.5s; }
+        .stat-bar-away .fill { height: 100%; background: #f0883e; border-radius: 3px; transition: width 0.5s; }
+
+        /* INCIDENTS */
+        .incident {
+            display: flex;
+            align-items: center;
+            padding: 8px 16px;
+            border-bottom: 1px solid #21262d;
+            gap: 12px;
+            font-size: 0.85rem;
+        }
+        .incident:last-child { border-bottom: none; }
+        .incident-time { min-width: 45px; font-weight: 700; color: #e94560; text-align: center; }
+        .incident-icon { font-size: 1.2rem; }
+        .incident-text { flex: 1; }
+        .incident.home { border-left: 3px solid #58a6ff; }
+        .incident.away { border-left: 3px solid #f0883e; }
+        .incident.neutral { border-left: 3px solid #8b949e; }
+
+        /* REFRESH BAR */
+        .refresh-bar {
+            position: fixed;
+            bottom: 0; left: 0; right: 0;
+            background: #161b22;
+            border-top: 1px solid #21262d;
+            padding: 6px 16px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.75rem;
+            color: #8b949e;
+            z-index: 100;
+        }
+        .refresh-dot {
+            width: 8px; height: 8px;
+            background: #3fb950;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #8b949e;
+        }
+        .loading::after {
+            content: '';
+            display: inline-block;
+            width: 20px; height: 20px;
+            border: 2px solid #8b949e;
+            border-top-color: #e94560;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-left: 10px;
+            vertical-align: middle;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        @media (max-width: 768px) {
+            .match-header { gap: 10px; }
+            .team { font-size: 1rem; }
+            .team img { width: 28px; height: 28px; }
+            .score-box { font-size: 1.6rem; padding: 4px 14px; }
+            .stat-row { grid-template-columns: 50px 1fr 100px 1fr 50px; padding: 8px 8px; }
+            .stat-name { font-size: 0.7rem; }
+        }
+
+        body { padding-bottom: 40px; }
+    </style>
+</head>
+<body>
+
+    <!-- HEADER -->
+    <div class="header">
+        <span class="live-badge" id="live-badge">● Uživo</span>
+        <div class="match-header">
+            <div class="team" id="home-team">
+                <img src="https://img.sofascore.com/api/v1/team/135514/image" alt="Home">
+                <span>Novorizontino</span>
+            </div>
+            <div class="score-box" id="score">- : -</div>
+            <div class="team" id="away-team">
+                <span>Santos</span>
+                <img src="https://img.sofascore.com/api/v1/team/1968/image" alt="Away">
+            </div>
+        </div>
+        <div class="match-time" id="match-status">Učitavanje...</div>
+    </div>
+
+    <!-- NAV -->
+    <div class="nav-tabs" id="nav-tabs">
+        <button class="active" data-tab="pregled">Pregled</button>
+        <button data-tab="statistika">Statistika</button>
+        <button data-tab="udarci">Udarci</button>
+        <button data-tab="momentum">Momentum</button>
+        <button data-tab="postave">Postave</button>
+        <button data-tab="dogadjaji">Događaji</button>
+    </div>
+
+    <!-- SECTION: PREGLED -->
+    <div class="section active" id="sec-pregled">
+        <div class="card">
+            <div class="card-title">📊 Ključna statistika</div>
+            <div class="card-body">
+                <div class="stats-grid" id="key-stats"><div class="loading">Učitavanje statistike</div></div>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-title">⚡ Attack Momentum</div>
+            <div class="card-body">
+                <iframe width="100%" height="286"
+                    src="https://widgets.sofascore.com/hr-HR/embed/attackMomentum?id=15554664&widgetTheme=dark"
+                    frameborder="0" scrolling="no"></iframe>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-title">📋 Zadnji događaji</div>
+            <div class="card-body">
+                <div id="recent-incidents"><div class="loading">Učitavanje događaja</div></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SECTION: STATISTIKA -->
+    <div class="section" id="sec-statistika">
+        <div class="card">
+            <div class="card-title">📊 Ukupna statistika</div>
+            <div class="card-body">
+                <div class="stats-grid" id="stats-period-all"><div class="loading">Učitavanje</div></div>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-title">📊 1. poluvrijeme</div>
+            <div class="card-body">
+                <div class="stats-grid" id="stats-period-1"><div class="loading">Učitavanje</div></div>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-title">📊 2. poluvrijeme</div>
+            <div class="card-body">
+                <div class="stats-grid" id="stats-period-2"><div class="loading">Učitavanje</div></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SECTION: UDARCI / SHOTMAP -->
+    <div class="section" id="sec-udarci">
+        <div class="card">
+            <div class="card-title">🎯 Mapa udaraca (Shotmap)</div>
+            <div class="card-body">
+                <iframe width="100%" height="500"
+                    src="https://widgets.sofascore.com/hr-HR/embed/shotmap?id=15554664&widgetTheme=dark"
+                    frameborder="0" scrolling="no"></iframe>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-title">📊 Statistika udaraca</div>
+            <div class="card-body">
+                <div class="stats-grid" id="shot-stats"><div class="loading">Učitavanje</div></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SECTION: MOMENTUM -->
+    <div class="section" id="sec-momentum">
+        <div class="card">
+            <div class="card-title">⚡ Attack Momentum</div>
+            <div class="card-body">
+                <iframe width="100%" height="286"
+                    src="https://widgets.sofascore.com/hr-HR/embed/attackMomentum?id=15554664&widgetTheme=dark"
+                    frameborder="0" scrolling="no"></iframe>
+            </div>
+        </div>
+    </div>
+
+    <!-- SECTION: POSTAVE -->
+    <div class="section" id="sec-postave">
+        <div class="card">
+            <div class="card-title">📋 Postave</div>
+            <div class="card-body">
+                <iframe
+                    src="https://widgets.sofascore.com/hr-HR/embed/lineups?id=15554664&widgetTheme=dark"
+                    style="height:786px!important;max-width:800px!important;width:100%!important;"
+                    frameborder="0" scrolling="no"></iframe>
+            </div>
+        </div>
+    </div>
+
+    <!-- SECTION: DOGAĐAJI -->
+    <div class="section" id="sec-dogadjaji">
+        <div class="card">
+            <div class="card-title">📝 Svi događaji utakmice</div>
+            <div class="card-body">
+                <div id="all-incidents"><div class="loading">Učitavanje</div></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- REFRESH BAR -->
+    <div class="refresh-bar">
+        <div class="refresh-dot"></div>
+        <span>Auto-osvježavanje svakih 30s</span>
+        <span id="last-update"></span>
+    </div>
+
+    <script>
+        const MATCH_ID = '15554664';
+        const API = '/api';
+
+        // ===== TAB NAVIGATION =====
+        document.getElementById('nav-tabs').addEventListener('click', function(e) {
+            if (e.target.tagName !== 'BUTTON') return;
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-tabs button').forEach(b => b.classList.remove('active'));
+            document.getElementById('sec-' + e.target.dataset.tab).classList.add('active');
+            e.target.classList.add('active');
+        });
+
+        // ===== STAT TRANSLATION =====
+        const TR = {
+            'Ball possession': 'Posjed lopte',
+            'Total shots': 'Ukupni udarci',
+            'Shots on target': 'Udarci u okvir',
+            'Shots off target': 'Udarci izvan okvira',
+            'Blocked shots': 'Blokirani udarci',
+            'Corner kicks': 'Udarci iz kuta',
+            'Fouls': 'Prekršaji',
+            'Offsides': 'Zaleđa',
+            'Free kicks': 'Slobodni udarci',
+            'Yellow cards': 'Žuti kartoni',
+            'Red cards': 'Crveni kartoni',
+            'Throw-ins': 'Ubacivanja',
+            'Goal kicks': 'Udarci od vrata',
+            'Big chances': 'Velike prilike',
+            'Big chances missed': 'Promašene velike prilike',
+            'Goalkeeper saves': 'Obrane vratara',
+            'Passes': 'Dodavanja',
+            'Accurate passes': 'Točna dodavanja',
+            'Long balls': 'Duge lopte',
+            'Crosses': 'Centaršutevi',
+            'Dribbles': 'Driblinzi',
+            'Tackles': 'Oduzete lopte',
+            'Interceptions': 'Presijecanja',
+            'Clearances': 'Otklonjene opasnosti',
+            'Duels won': 'Dobiveni dueli',
+            'Aerial duels won': 'Zračni dueli',
+            'Ground duels won': 'Dueli na tlu',
+            'Possession lost': 'Izgubljene lopte',
+            'Total tackles': 'Ukupno oduzimanja',
+            'Touches in penalty area': 'Dodiri u šesnaestercu',
+            'Shots inside box': 'Udarci unutar 16m',
+            'Shots outside box': 'Udarci izvan 16m',
+            'Hit woodwork': 'Pogođena greda',
+            'Expected goals': 'xG (očekivani golovi)',
+            'Recoveries': 'Osvojeni posjed',
+            'Final third entries': 'Ulasci u zadnju trećinu',
+            'Final third phase passes': 'Dodavanja u zadnjoj trećini',
+            'Punches': 'Boksanje lopte',
+            'Goal clearances': 'Ispucavanja',
+            'Fouls suffered in final third': 'Pretrpljeni prekršaji u zadnjoj trećini',
+            'Shots': 'Udarci',
+            'Attack': 'Napad',
+            'Defence': 'Obrana',
+            'TVData': 'TV podaci',
+            'Goalkeeper': 'Vratar',
+            'Duels': 'Dueli',
+        };
+        const t = (s) => TR[s] || s;
+
+        // ===== RENDER HELPERS =====
+        function statRow(name, hv, av) {
+            let h = parseFloat(String(hv).replace('%','')) || 0;
+            let a = parseFloat(String(av).replace('%','')) || 0;
+            let tot = h + a || 1;
+            return `<div class="stat-row">
+                <div class="stat-val-home">${hv}</div>
+                <div class="stat-bar-home"><div class="fill" style="width:${(h/tot*100).toFixed(0)}%"></div></div>
+                <div class="stat-name">${t(name)}</div>
+                <div class="stat-bar-away"><div class="fill" style="width:${(a/tot*100).toFixed(0)}%"></div></div>
+                <div class="stat-val-away">${av}</div>
+            </div>`;
+        }
+
+        function renderStats(groups, elId) {
+            const el = document.getElementById(elId);
+            if (!groups || !groups.length) {
+                el.innerHTML = '<div style="padding:20px;text-align:center;color:#8b949e">Nema podataka</div>';
+                return;
+            }
+            let html = '';
+            groups.forEach(g => {
+                html += `<div class="stat-group-title">${t(g.groupName)}</div>`;
+                g.statisticsItems.forEach(i => { html += statRow(i.name, i.home, i.away); });
+            });
+            el.innerHTML = html;
+        }
+
+        function incIcon(type, cls) {
+            if (type === 'goal') return '⚽';
+            if (type === 'card') return cls === 'yellow' ? '🟨' : cls === 'red' ? '🟥' : '🟨🟥';
+            if (type === 'substitution') return '🔄';
+            if (type === 'period') return '🏁';
+            if (type === 'varDecision') return '📺';
+            if (type === 'injuryTime') return '⏱️';
+            return '•';
+        }
+
+        function renderInc(i) {
+            let side = i.incidentType === 'period' ? 'neutral' : (i.isHome ? 'home' : 'away');
+            let time = i.time ? `${i.time}'` : '';
+            if (i.addedTime) time += `+${i.addedTime}'`;
+            let txt = '';
+
+            if (i.incidentType === 'goal') {
+                txt = `<strong>GOL!</strong> ${i.player?.shortName || i.player?.name || ''}`;
+                if (i.assist1) txt += ` (asist: ${i.assist1.shortName || i.assist1.name})`;
+                if (i.homeScore !== undefined) txt += ` <span style="color:#e94560;font-weight:700">${i.homeScore}-${i.awayScore}</span>`;
+            } else if (i.incidentType === 'card') {
+                txt = `${i.player?.shortName || i.player?.name || ''} - ${i.incidentClass === 'yellow' ? 'Žuti karton' : i.incidentClass === 'red' ? 'Crveni karton' : 'Drugi žuti'}`;
+            } else if (i.incidentType === 'substitution') {
+                txt = `↑ ${i.playerIn?.shortName || ''} ↓ ${i.playerOut?.shortName || ''}`;
+            } else if (i.incidentType === 'period') {
+                txt = `<strong>${i.text || ''}</strong>`;
+            } else if (i.incidentType === 'varDecision') {
+                txt = `VAR: ${i.player?.shortName || ''} - ${i.incidentClass || ''}`;
+            } else {
+                txt = i.text || i.incidentType || '';
+            }
+
+            return `<div class="incident ${side}">
+                <div class="incident-time">${time}</div>
+                <div class="incident-icon">${incIcon(i.incidentType, i.incidentClass)}</div>
+                <div class="incident-text">${txt}</div>
+            </div>`;
+        }
+
+        // ===== API =====
+        async function api(path) {
+            try {
+                const r = await fetch(`${API}/${path}`);
+                if (!r.ok) throw new Error(r.status);
+                return await r.json();
+            } catch(e) { console.warn('API:', path, e); return null; }
+        }
+
+        async function updateMatch() {
+            const d = await api(`event/${MATCH_ID}`);
+            if (!d?.event) return;
+            const ev = d.event;
+            document.getElementById('score').textContent =
+                `${ev.homeScore?.current ?? '-'} : ${ev.awayScore?.current ?? '-'}`;
+            if (ev.homeTeam) {
+                document.querySelector('#home-team span').textContent = ev.homeTeam.shortName || ev.homeTeam.name;
+                document.querySelector('#home-team img').src = `https://img.sofascore.com/api/v1/team/${ev.homeTeam.id}/image`;
+            }
+            if (ev.awayTeam) {
+                document.querySelector('#away-team span').textContent = ev.awayTeam.shortName || ev.awayTeam.name;
+                document.querySelector('#away-team img').src = `https://img.sofascore.com/api/v1/team/${ev.awayTeam.id}/image`;
+            }
+            let st = ev.status?.type;
+            let badge = document.getElementById('live-badge');
+            if (st === 'inprogress') {
+                document.getElementById('match-status').innerHTML = `<span>${ev.statusDescription || 'Uživo'}</span>`;
+                badge.textContent = '● Uživo';
+                badge.style.background = '#e94560';
+            } else if (st === 'finished') {
+                document.getElementById('match-status').textContent = 'Završeno';
+                badge.textContent = 'Završeno';
+                badge.style.background = '#8b949e';
+                badge.style.animation = 'none';
+            } else if (st === 'notstarted') {
+                const dt = new Date(ev.startTimestamp * 1000);
+                document.getElementById('match-status').textContent = `Počinje u ${dt.getHours()}:${String(dt.getMinutes()).padStart(2,'0')}`;
+                badge.textContent = 'Uskoro';
+                badge.style.background = '#f0883e';
+            } else {
+                document.getElementById('match-status').textContent = ev.status?.description || '';
+            }
+        }
+
+        async function updateStats() {
+            const d = await api(`event/${MATCH_ID}/statistics`);
+            if (!d?.statistics) return;
+            const all = d.statistics.find(p => p.period === 'ALL');
+            const p1 = d.statistics.find(p => p.period === '1ST');
+            const p2 = d.statistics.find(p => p.period === '2ND');
+            if (all) { renderStats(all.groups, 'key-stats'); renderStats(all.groups, 'stats-period-all'); }
+            if (p1) renderStats(p1.groups, 'stats-period-1');
+            else document.getElementById('stats-period-1').innerHTML = '<div style="padding:20px;text-align:center;color:#8b949e">Nema podataka</div>';
+            if (p2) renderStats(p2.groups, 'stats-period-2');
+            else document.getElementById('stats-period-2').innerHTML = '<div style="padding:20px;text-align:center;color:#8b949e">Nema podataka</div>';
+            // shot stats
+            if (all) {
+                const sg = all.groups.find(g => g.groupName.toLowerCase().includes('shot'));
+                if (sg) renderStats([sg], 'shot-stats');
+            }
+        }
+
+        async function updateIncidents() {
+            const d = await api(`event/${MATCH_ID}/incidents`);
+            if (!d?.incidents) return;
+            const important = d.incidents.filter(i => ['goal','card','substitution','period','varDecision'].includes(i.incidentType));
+            document.getElementById('all-incidents').innerHTML = important.map(renderInc).join('') || '<div style="padding:20px;text-align:center;color:#8b949e">Nema događaja</div>';
+            const recent = important.filter(i => i.incidentType !== 'period').slice(0, 8);
+            document.getElementById('recent-incidents').innerHTML = recent.map(renderInc).join('') || '<div style="padding:20px;text-align:center;color:#8b949e">Nema događaja</div>';
+        }
+
+        async function updateAll() {
+            await Promise.all([updateMatch(), updateStats(), updateIncidents()]);
+            document.getElementById('last-update').textContent = `| ${new Date().toLocaleTimeString('hr-HR')}`;
+        }
+
+        updateAll();
+        setInterval(updateAll, 30000);
+    </script>
+</body>
+</html>

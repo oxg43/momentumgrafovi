@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attack Momentum - Uživo</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: #0d1117;
+            color: #e0e0e0;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            min-height: 100vh;
+            padding-bottom: 50px;
+        }
+        .header {
+            background: linear-gradient(135deg, #161b22, #0f3460);
+            padding: 14px 20px;
+            text-align: center;
+            border-bottom: 3px solid #e94560;
+            position: sticky; top: 0; z-index: 100;
+        }
+        .header h1 { font-size: 1.3rem; color: #fff; }
+        .header .sub { font-size: 0.75rem; color: #8b949e; margin-top: 3px; }
+        .live-badge {
+            display: inline-block; background: #e94560; color: white;
+            padding: 2px 12px; border-radius: 12px; font-size: 0.7rem;
+            font-weight: bold; animation: pulse 1.5s infinite; margin-bottom: 4px;
+        }
+        @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+
+        .controls {
+            display: flex; justify-content: center; gap: 8px; padding: 10px;
+            background: #161b22; border-bottom: 1px solid #21262d; flex-wrap: wrap;
+        }
+        .controls input {
+            background: #21262d; border: 1px solid #30363d; color: #e0e0e0;
+            padding: 7px 12px; border-radius: 8px; font-size: 0.8rem; width: 260px;
+        }
+        .controls input::placeholder { color: #8b949e; }
+        .match-count { color: #8b949e; font-size: 0.8rem; display: flex; align-items: center; gap: 6px; }
+
+        .grid {
+            max-width: 950px; margin: 0 auto; padding: 12px;
+            display: flex; flex-direction: column; gap: 10px;
+        }
+        .match-card {
+            background: #161b22; border: 1px solid #21262d;
+            border-radius: 10px; overflow: hidden;
+        }
+        .match-card:hover { border-color: #e94560; }
+        .match-top {
+            display: flex; align-items: center; padding: 10px 14px;
+            gap: 10px; background: #21262d;
+        }
+        .match-top .teams { flex: 1; }
+        .team-row {
+            display: flex; align-items: center; gap: 7px;
+            font-size: 0.82rem; font-weight: 600; margin: 1px 0;
+        }
+        .team-logo { width: 22px; height: 22px; }
+        .score-box { text-align: center; min-width: 55px; }
+        .score-box .score { font-size: 1.3rem; font-weight: 900; color: #fff; }
+        .score-box .status { font-size: 0.65rem; color: #e94560; font-weight: 600; margin-top: 2px; }
+        .league-name { font-size: 0.65rem; color: #8b949e; margin-top: 3px; }
+
+        /* Momentum chart */
+        .momentum-chart {
+            padding: 6px 10px 8px;
+            position: relative;
+        }
+        .momentum-chart canvas {
+            width: 100%; height: 120px; display: block; border-radius: 6px;
+        }
+        .momentum-labels {
+            display: flex; justify-content: space-between; padding: 0 2px;
+            font-size: 0.6rem; color: #8b949e; margin-top: 2px;
+        }
+        .momentum-loading {
+            height: 120px; display: flex; align-items: center;
+            justify-content: center; color: #8b949e; font-size: 0.75rem;
+        }
+
+        .loading-page {
+            text-align: center; padding: 60px 20px; color: #8b949e; font-size: 1rem;
+        }
+        .loading-page::after {
+            content: ''; display: inline-block; width: 20px; height: 20px;
+            border: 3px solid #8b949e; border-top-color: #e94560;
+            border-radius: 50%; animation: spin 0.8s linear infinite;
+            margin-left: 10px; vertical-align: middle;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .no-matches { text-align: center; padding: 60px 20px; color: #8b949e; font-size: 1rem; }
+
+        .refresh-bar {
+            position: fixed; bottom: 0; left: 0; right: 0;
+            background: #161b22; border-top: 1px solid #21262d;
+            padding: 5px 16px; display: flex; justify-content: center;
+            align-items: center; gap: 10px; font-size: 0.7rem; color: #8b949e; z-index: 100;
+        }
+        .refresh-dot { width: 7px; height: 7px; background: #3fb950; border-radius: 50%; animation: pulse 2s infinite; }
+        .btn-refresh {
+            background: #21262d; border: 1px solid #30363d; color: #e0e0e0;
+            padding: 3px 10px; border-radius: 6px; cursor: pointer; font-size: 0.7rem;
+        }
+        .btn-refresh:hover { background: #30363d; }
+
+        @media (max-width: 600px) {
+            .grid { padding: 6px; }
+            .momentum-chart canvas { height: 90px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <span class="live-badge">● UŽIVO</span>
+    <h1>⚡ Attack Momentum - Sve utakmice</h1>
+    <div class="sub">Momentum grafovi uživo sa SofaScore API-a</div>
+</div>
+
+<div class="controls">
+    <input type="text" id="search" placeholder="🔍 Pretraži klub ili ligu..." oninput="filterMatches()">
+    <div class="match-count"><span id="match-count">0</span> utakmica</div>
+</div>
+
+<div id="content">
+    <div class="loading-page">Učitavanje utakmica uživo</div>
+</div>
+
+<div class="refresh-bar">
+    <div class="refresh-dot"></div>
+    <span>Auto-osvježavanje svakih 2.5 min</span>
+    <span id="last-update"></span>
+    <button class="btn-refresh" onclick="loadAll()">⟳ Osvježi</button>
+</div>
+
+<script>
+let allMatches = [];
+let graphData = {};   // event_id -> graph data (cached)
+
+async function loadAll() {
+    try {
+        // Ne briši prikaz ako već imamo podatke
+        if (Object.keys(graphData).length === 0) {
+            document.getElementById('content').innerHTML = '<div class="loading-page">Učitavanje utakmica uživo...</div>';
+        }
+
+        const res = await fetch('/api/sport/football/events/live');
+        if (!res.ok) throw new Error('API error ' + res.status);
+        const data = await res.json();
+        if (!data.events) throw new Error('No events');
+
+        allMatches = data.events.filter(e => e.status && e.status.type === 'inprogress');
+
+        // Fetch all graphs first, then only show matches with data
+        await fetchAllGraphs(allMatches);
+        filterMatches();
+        document.getElementById('last-update').textContent = '| ' + new Date().toLocaleTimeString('hr-HR');
+    } catch (e) {
+        console.error(e);
+        if (allMatches.length > 0) { filterMatches(); return; }
+        document.getElementById('content').innerHTML = '<div class="no-matches">Greška: ' + e.message + '</div>';
+    }
+}
+
+async function fetchAllGraphs(matches) {
+    const ids = matches.map(m => m.id);
+    if (ids.length === 0) return;
+
+    // Jedan zahtjev za sve - server ih obrađuje paralelno ali kontrolirano
+    try {
+        const res = await fetch('/api/batch/graphs?ids=' + ids.join(','));
+        if (!res.ok) return;
+        const newData = await res.json();
+        // MERGE - ne briši prethodno uspješne grafove
+        for (const [eid, gd] of Object.entries(newData)) {
+            graphData[eid] = gd;
+        }
+    } catch (e) {
+        console.error('Graph fetch error:', e);
+    }
+}
+
+function filterMatches() {
+    const q = document.getElementById('search').value.toLowerCase();
+
+    // Only keep matches that have graph data
+    let filtered = allMatches.filter(e => {
+        const gd = graphData[e.id];
+        if (!gd || !gd.graphPoints || gd.graphPoints.length === 0) return false;
+        if (!q) return true;
+        const s = [e.homeTeam?.name, e.homeTeam?.shortName, e.awayTeam?.name,
+                   e.awayTeam?.shortName, e.tournament?.name, e.tournament?.uniqueTournament?.name]
+                   .filter(Boolean).join(' ').toLowerCase();
+        return s.includes(q);
+    });
+
+    filtered.sort((a, b) => {
+        const pa = a.tournament?.uniqueTournament?.priority || 0;
+        const pb = b.tournament?.uniqueTournament?.priority || 0;
+        return pb - pa;
+    });
+
+    document.getElementById('match-count').textContent = filtered.length;
+    renderMatches(filtered);
+}
+
+function renderMatches(matches) {
+    if (matches.length === 0) {
+        document.getElementById('content').innerHTML = '<div class="no-matches">Nema utakmica s momentum grafom.</div>';
+        return;
+    }
+
+    const container = document.createElement('div');
+    container.className = 'grid';
+
+    for (const m of matches) {
+        const card = document.createElement('div');
+        card.className = 'match-card';
+
+        const homeTeam = m.homeTeam?.shortName || m.homeTeam?.name || '?';
+        const awayTeam = m.awayTeam?.shortName || m.awayTeam?.name || '?';
+        const homeId = m.homeTeam?.id || 0;
+        const awayId = m.awayTeam?.id || 0;
+        const hs = m.homeScore?.current ?? '-';
+        const as_ = m.awayScore?.current ?? '-';
+        const league = m.tournament?.uniqueTournament?.name || m.tournament?.name || '';
+        const status = m.status?.description || '';
+        const eventId = m.id;
+
+        const data = graphData[eventId];
+        const points = data.graphPoints;
+        const periodTime = data.periodTime || 45;
+        const periodCount = data.periodCount || 2;
+
+        card.innerHTML = `
+            <div class="match-top">
+                <div class="teams">
+                    <div class="team-row">
+                        <img class="team-logo" src="https://img.sofascore.com/api/v1/team/${homeId}/image" alt="" onerror="this.style.display='none'">
+                        <span>${homeTeam}</span>
+                    </div>
+                    <div class="team-row">
+                        <img class="team-logo" src="https://img.sofascore.com/api/v1/team/${awayId}/image" alt="" onerror="this.style.display='none'">
+                        <span>${awayTeam}</span>
+                    </div>
+                    <div class="league-name">${league}</div>
+                </div>
+                <div class="score-box">
+                    <div class="score">${hs} - ${as_}</div>
+                    <div class="status">${status}</div>
+                </div>
+            </div>
+            <div class="momentum-chart" id="chart-${eventId}"></div>`;
+
+        container.appendChild(card);
+
+        // Draw graph immediately (data already loaded)
+        const chartDiv = card.querySelector('.momentum-chart');
+        const canvas = document.createElement('canvas');
+        canvas.style.width = '100%';
+        canvas.style.height = '120px';
+        canvas.style.display = 'block';
+        canvas.style.borderRadius = '6px';
+        chartDiv.appendChild(canvas);
+
+        const labels = document.createElement('div');
+        labels.className = 'momentum-labels';
+        labels.innerHTML = `<span style="color:#3fb950">${homeTeam} ▲</span>` +
+            `<span>0'</span><span>${periodTime}'</span>` +
+            (periodCount >= 2 ? `<span>${periodTime * periodCount}'</span>` : '') +
+            `<span style="color:#e94560">${awayTeam} ▼</span>`;
+        chartDiv.appendChild(labels);
+
+        // Defer draw to next frame so canvas has layout dimensions
+        requestAnimationFrame(() => drawMomentum(canvas, points, periodTime, periodCount));
+    }
+
+    document.getElementById('content').innerHTML = '';
+    document.getElementById('content').appendChild(container);
+}
+
+function drawMomentum(canvas, points, periodTime, periodCount) {
+    const rect = canvas.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = rect.width * dpr;
+    canvas.height = rect.height * dpr;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(dpr, dpr);
+
+    const W = rect.width;
+    const H = rect.height;
+    const midY = H / 2;
+
+    // Background
+    ctx.fillStyle = '#0d1117';
+    ctx.fillRect(0, 0, W, H);
+
+    // Find max value for scaling
+    let maxVal = 0;
+    for (const p of points) {
+        const abs = Math.abs(p.value);
+        if (abs > maxVal) maxVal = abs;
+    }
+    if (maxVal === 0) maxVal = 100;
+
+    const totalMinutes = periodTime * periodCount;
+
+    // Draw half-time line(s)
+    ctx.strokeStyle = '#30363d';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 4]);
+    for (let i = 1; i < periodCount; i++) {
+        const x = (periodTime * i / totalMinutes) * W;
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, H);
+        ctx.stroke();
+    }
+    ctx.setLineDash([]);
+
+    // Draw center line
+    ctx.strokeStyle = '#21262d';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, midY);
+    ctx.lineTo(W, midY);
+    ctx.stroke();
+
+    if (points.length < 2) return;
+
+    // Build path
+    const getX = (min) => ((min - 1) / totalMinutes) * W;
+    const getY = (val) => midY - (val / maxVal) * (midY - 4);
+
+    // Draw filled areas
+    // Home (positive = green, above center)
+    ctx.beginPath();
+    ctx.moveTo(getX(points[0].minute), midY);
+    for (const p of points) {
+        const y = p.value >= 0 ? getY(p.value) : midY;
+        ctx.lineTo(getX(p.minute), y);
+    }
+    ctx.lineTo(getX(points[points.length - 1].minute), midY);
+    ctx.closePath();
+    const gradHome = ctx.createLinearGradient(0, 0, 0, midY);
+    gradHome.addColorStop(0, 'rgba(63, 185, 80, 0.7)');
+    gradHome.addColorStop(1, 'rgba(63, 185, 80, 0.05)');
+    ctx.fillStyle = gradHome;
+    ctx.fill();
+
+    // Away (negative = red, below center)
+    ctx.beginPath();
+    ctx.moveTo(getX(points[0].minute), midY);
+    for (const p of points) {
+        const y = p.value < 0 ? getY(p.value) : midY;
+        ctx.lineTo(getX(p.minute), y);
+    }
+    ctx.lineTo(getX(points[points.length - 1].minute), midY);
+    ctx.closePath();
+    const gradAway = ctx.createLinearGradient(0, midY, 0, H);
+    gradAway.addColorStop(0, 'rgba(233, 69, 96, 0.05)');
+    gradAway.addColorStop(1, 'rgba(233, 69, 96, 0.7)');
+    ctx.fillStyle = gradAway;
+    ctx.fill();
+
+    // Draw line on top
+    ctx.beginPath();
+    ctx.moveTo(getX(points[0].minute), getY(points[0].value));
+    for (let i = 1; i < points.length; i++) {
+        ctx.lineTo(getX(points[i].minute), getY(points[i].value));
+    }
+    ctx.strokeStyle = '#8b949e';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Minute markers at bottom
+    ctx.fillStyle = '#484f58';
+    ctx.font = '9px Segoe UI';
+    ctx.textAlign = 'center';
+    for (let m = 15; m < totalMinutes; m += 15) {
+        const x = (m / totalMinutes) * W;
+        ctx.fillText(m + "'", x, H - 2);
+    }
+}
+
+// Init
+loadAll();
+setInterval(loadAll, 150000); // osvježavanje svakih 2.5 min
+</script>
+</body>
+</html>
